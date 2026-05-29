@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data-Storage: Vectores y Fuerza Bruta</title>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --panel-bg: #1e293b;
+            --neon-blue: #38bdf8;
+            --neon-purple: #c084fc;
+            --neon-red: #f43f5e;
+            --neon-green: #34d399;
+            --text-main: #f8fafc;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Consolas', monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+            user-select: none;
+        }
+
+        h1 { color: var(--neon-blue); text-shadow: 0 0 10px rgba(56, 189, 248, 0.5); }
+
+        .game-area {
+            width: 850px;
+            background: var(--panel-bg);
+            border: 2px solid #334155;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        /* Contenedor Visual de la Memoria (Cajas) */
+        .memory-viewport {
+            height: 180px;
+            background: #000;
+            border: 2px dashed var(--neon-blue);
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 0 20px;
+            overflow-x: auto;
+            position: relative;
+        }
+
+        .box-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-right: 15px;
+            transition: all 0.3s;
+        }
+
+        .memory-box {
+            width: 70px;
+            height: 70px;
+            background: #334155;
+            border: 2px solid #64748b;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+        }
+
+        .memory-box.filled { background: rgba(56, 189, 248, 0.2); border-color: var(--neon-blue); box-shadow: 0 0 15px rgba(56, 189, 248, 0.4); }
+        .memory-box.error { background: rgba(244, 63, 94, 0.3); border-color: var(--neon-red); box-shadow: 0 0 20px rgba(244, 63, 94, 0.6); animation: shake 0.3s; }
+        .memory-box.scanned { border-color: var(--neon-purple); box-shadow: 0 0 20px var(--neon-purple); }
+        .memory-box.found { background: rgba(52, 211, 153, 0.3); border-color: var(--neon-green); box-shadow: 0 0 25px var(--neon-green); }
+
+        .box-index {
+            margin-top: 8px;
+            font-size: 1.1rem;
+            color: #94a3b8;
+            font-weight: bold;
+        }
+
+        /* Lupa de escaneo para Fuerza Bruta */
+        .scanner {
+            position: absolute;
+            top: 20px;
+            font-size: 2.5rem;
+            transition: left 0.4s ease;
+            display: none;
+            z-index: 10;
+            filter: drop-shadow(0 0 10px var(--neon-purple));
+        }
+
+        /* Panel de Código */
+        .code-panel {
+            background: #020617;
+            padding: 20px;
+            border-radius: 8px;
+            font-size: 1.3rem;
+            line-height: 2;
+            border-left: 5px solid var(--neon-purple);
+            margin-bottom: 20px;
+        }
+
+        .keyword { color: #f472b6; font-weight: bold; }
+        .type { color: #38bdf8; font-weight: bold; }
+        .func { color: #fde047; }
+        
+        .slot {
+            display: inline-block;
+            background: rgba(192, 132, 252, 0.1);
+            border: 2px dashed var(--neon-purple);
+            color: var(--neon-purple);
+            padding: 2px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            min-width: 40px;
+            text-align: center;
+            transition: 0.2s;
+        }
+        
+        .slot:hover { background: var(--neon-purple); color: #fff; }
+        .slot.filled { border-style: solid; background: rgba(192, 132, 252, 0.3); }
+
+        /* Controles */
+        .controls {
+            display: flex;
+            gap: 15px;
+        }
+
+        .btn-action {
+            flex: 1;
+            padding: 15px;
+            background: var(--neon-blue);
+            color: #000;
+            border: none;
+            font-size: 1.2rem;
+            font-family: inherit;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: 0.2s;
+        }
+
+        .btn-action:hover { background: #fff; box-shadow: 0 0 15px var(--neon-blue); }
+        .btn-action:disabled { background: #475569; color: #94a3b8; cursor: not-allowed; box-shadow: none; }
+
+        .btn-next { background: var(--neon-green); display: none; }
+        .btn-next:hover { background: #fff; box-shadow: 0 0 15px var(--neon-green); }
+
+        .console {
+            margin-top: 15px;
+            background: #000;
+            padding: 15px;
+            border-radius: 5px;
+            font-size: 1.1rem;
+            color: #cbd5e1;
+            height: 100px;
+            overflow-y: auto;
+            border: 1px solid #334155;
+        }
+
+        .ac { color: var(--neon-green); }
+        .wa { color: var(--neon-red); }
+        .info { color: var(--neon-blue); }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>DATA-STORAGE: C++ MEMORY</h1>
+
+    <div class="game-area">
+        <h2 id="levelTitle" style="margin-top:0; color: #94a3b8;">NIVEL 1: ARREGLO ESTÁTICO (Array)</h2>
+        
+        <div class="memory-viewport" id="viewport">
+            <div class="scanner" id="scanner">🔍</div>
+            <div id="memoryContainer" style="display: flex;"></div>
+        </div>
+
+        <div class="code-panel" id="codePanel"></div>
+
+        <div class="controls">
+            <button class="btn-action" id="btnMain" onclick="ejecutarAccion()">INSERTAR DATO</button>
+            <button class="btn-action btn-next" id="btnNext" onclick="siguienteNivel()">SIGUIENTE NIVEL ➔</button>
+        </div>
+
+        <div class="console" id="console"></div>
+    </div>
+
+    <script>
+        const memoryContainer = document.getElementById('memoryContainer');
+        const codePanel = document.getElementById('codePanel');
+        const btnMain = document.getElementById('btnMain');
+        const btnNext = document.getElementById('btnNext');
+        const consoleEl = document.getElementById('console');
+        const scannerEl = document.getElementById('scanner');
+        const levelTitle = document.getElementById('levelTitle');
+
+        let currentLevel = 1;
+        let currentIndex = 0;
+        let arraySize = 5;
+        let selectedValue = null;
+        let isRunning = false;
+        
+        // Items visuales para insertar
+        const dataItems = ['🍎', '🍕', '🌮', '🍔', '🍟', '🍩', '🍪'];
+
+        function initLevel() {
+            memoryContainer.innerHTML = '';
+            consoleEl.innerHTML = '';
+            btnNext.style.display = 'none';
+            btnMain.style.display = 'block';
+            btnMain.disabled = false;
+            scannerEl.style.display = 'none';
+            currentIndex = 0;
+            selectedValue = null;
+            isRunning = false;
+
+            if (currentLevel === 1) {
+                levelTitle.innerText = "NIVEL 1: ARREGLO ESTÁTICO (Capacidad Fija)";
+                codePanel.innerHTML = `<span class="type">int</span> arreglo[<span style="color:#f87171">5</span>]; <br><span style="color:#64748b">// OBJETIVO: Intenta guardar 6 elementos. ¿Qué pasa?</span>`;
+                btnMain.innerText = `arreglo[ i ] = DATO`;
+                btnMain.style.background = "var(--neon-blue)";
+                
+                logConsole("Se ha reservado memoria para exactamente 5 elementos (Índices 0 al 4).", "info");
+                
+                // Dibujar cajas fijas vacías
+                for(let i = 0; i < arraySize; i++) {
+                    createBox(i, true);
+                }
+            } 
+            else if (currentLevel === 2) {
+                levelTitle.innerText = "NIVEL 2: VECTOR DINÁMICO (std::vector)";
+                codePanel.innerHTML = `<span class="type">std::vector</span>&lt;<span class="type">int</span>&gt; miVector; <br><span style="color:#64748b">// OBJETIVO: Guarda 6 elementos usando push_back(). ¡Mira cómo crece!</span>`;
+                btnMain.innerText = `miVector.push_back(DATO)`;
+                btnMain.style.background = "var(--neon-purple)";
+                
+                logConsole("Vector inicializado con tamaño 0. Listo para expandirse dinámicamente.", "info");
+                // Inicia sin cajas
+            }
+            else if (currentLevel === 3) {
+                levelTitle.innerText = "NIVEL 3: BÚSQUEDA EXHAUSTIVA (Fuerza Bruta)";
+                codePanel.innerHTML = `<span class="keyword">for</span> (<span class="type">int</span> i = 0; i < N; i++) {<br>&nbsp;&nbsp;&nbsp;&nbsp;<span class="keyword">if</span> ( caja[i] <span class="slot" id="opSlot" data-opts="==,!=,<">?</span> objetivo ) { <br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="keyword">return</span> <span class="type">true</span>; <span style="color:#64748b">// ¡Encontrado!</span><br>&nbsp;&nbsp;&nbsp;&nbsp;}<br>}`;
+                btnMain.innerText = `INICIAR ESCANEO (FUERZA BRUTA)`;
+                btnMain.style.background = "var(--neon-red)";
+                btnMain.style.color = "#fff";
+                
+                logConsole("El objetivo '💎' está oculto. Completa el operador lógico (==) para buscarlo caja por caja.", "info");
+                
+                // Generar cajas para Fuerza Bruta con un diamante oculto en posición aleatoria
+                const targetPos = Math.floor(Math.random() * 4) + 3; // Entre index 3 y 6
+                for(let i = 0; i < 8; i++) {
+                    const box = createBox(i, false);
+                    box.querySelector('.memory-box').innerText = (i === targetPos) ? '💎' : '🪨';
+                    box.querySelector('.memory-box').classList.add('filled');
+                }
+
+                // Configurar Slot interactivo
+                const slot = document.getElementById('opSlot');
+                const opts = slot.getAttribute('data-opts').split(',');
+                let optIndex = 0;
+                slot.addEventListener('click', () => {
+                    if(isRunning) return;
+                    selectedValue = opts[optIndex];
+                    slot.innerText = selectedValue;
+                    optIndex = (optIndex + 1) % opts.length;
+                    slot.classList.add('filled');
+                });
+            }
+        }
+
+        function createBox(index, isEmpty) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'box-container';
+            wrapper.id = `wrapper-${index}`;
+            
+            const box = document.createElement('div');
+            box.className = 'memory-box';
+            box.id = `box-${index}`;
+            if(!isEmpty) box.innerText = ' ';
+            
+            const label = document.createElement('div');
+            label.className = 'box-index';
+            label.innerText = `[${index}]`;
+
+            wrapper.appendChild(box);
+            wrapper.appendChild(label);
+            memoryContainer.appendChild(wrapper);
+            return wrapper;
+        }
+
+        function logConsole(msg, typeClass) {
+            const div = document.createElement('div');
+            div.innerHTML = `> ${msg}`;
+            if(typeClass) div.classList.add(typeClass);
+            consoleEl.appendChild(div);
+            consoleEl.scrollTop = consoleEl.scrollHeight;
+        }
+
+        const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+        async function ejecutarAccion() {
+            if(isRunning) return;
+
+            if (currentLevel === 1) {
+                // Lógica de Arreglo Estático
+                if (currentIndex < arraySize) {
+                    const box = document.getElementById(`box-${currentIndex}`);
+                    box.innerText = dataItems[currentIndex];
+                    box.classList.add('filled');
+                    logConsole(`Dato insertado en arreglo[${currentIndex}]`, 'ac');
+                    currentIndex++;
+                } else {
+                    // Simular OUT OF BOUNDS
+                    btnMain.disabled = true;
+                    
+                    // Crear una caja falsa que explota
+                    const fakeWrapper = createBox(currentIndex, false);
+                    const fakeBox = fakeWrapper.querySelector('.memory-box');
+                    fakeBox.innerText = '💥';
+                    fakeBox.classList.add('error');
+                    
+                    logConsole(`CRÍTICO: Segmentation Fault (Core Dumped).`, 'wa');
+                    logConsole(`¡Intentaste acceder al índice ${currentIndex} en un arreglo de tamaño 5! La memoria colapsó.`, 'wa');
+                    
+                    await sleep(1500);
+                    btnNext.style.display = 'block';
+                    logConsole(`Lección: Los arreglos tienen tamaño fijo y no crecen.`, 'info');
+                }
+            } 
+            else if (currentLevel === 2) {
+                // Lógica de Vector Dinámico
+                createBox(currentIndex, false);
+                const box = document.getElementById(`box-${currentIndex}`);
+                box.innerText = dataItems[currentIndex];
+                box.classList.add('filled');
+                
+                logConsole(`push_back() ejecutado. Vector redimensionado a tamaño ${currentIndex + 1}.`, 'ac');
+                currentIndex++;
+
+                if (currentIndex === 6) {
+                    btnMain.disabled = true;
+                    await sleep(1000);
+                    logConsole(`¡Éxito! El std::vector alojó 6 elementos sin explotar gracias a su memoria dinámica.`, 'ac');
+                    btnNext.style.display = 'block';
+                }
+            }
+            else if (currentLevel === 3) {
+                // Lógica de Fuerza Bruta
+                if(!selectedValue) {
+                    logConsole("COMPILATION ERROR: Selecciona el operador primero.", "wa");
+                    return;
+                }
+                
+                if(selectedValue !== '==') {
+                    logConsole(`WRONG ANSWER: Si usas '${selectedValue}', el algoritmo no buscará la igualdad exacta.`, "wa");
+                    return;
+                }
+
+                isRunning = true;
+                btnMain.disabled = true;
+                logConsole("Iniciando Búsqueda de Fuerza Bruta (Lineal)...", "info");
+                
+                scannerEl.style.display = 'block';
+                scannerEl.style.left = '30px'; // Posición inicial sobre la primera caja
+                
+                let found = false;
+                const totalBoxes = 8;
+                
+                for(let i = 0; i < totalBoxes; i++) {
+                    // Mover lupa
+                    scannerEl.style.left = `${30 + (i * 85)}px`; // 85px es el ancho del contenedor + margen
+                    await sleep(600); // Pausa para ver el escaneo exhaustivo
+                    
+                    const box = document.getElementById(`box-${i}`);
+                    box.classList.add('scanned');
+                    logConsole(`Escaneando caja[${i}]...`);
+                    
+                    await sleep(400);
+                    
+                    if (box.innerText === '💎') {
+                        box.classList.remove('scanned');
+                        box.classList.add('found');
+                        logConsole(`¡OBJETIVO ENCONTRADO EN ÍNDICE ${i}!`, 'ac');
+                        logConsole(`El algoritmo termina prematuramente gracias al 'return true;'.`, 'info');
+                        found = true;
+                        break;
+                    } else {
+                        box.classList.remove('scanned');
+                        logConsole(`Caja[${i}] es incorrecta. Continuando búsqueda...`, 'wa');
+                    }
+                }
+
+                if(found) {
+                    await sleep(1500);
+                    btnNext.innerText = "REINICIAR CURSO";
+                    btnNext.style.display = 'block';
+                }
+            }
+        }
+
+        function siguienteNivel() {
+            if(currentLevel === 3) {
+                currentLevel = 1; // Reiniciar
+            } else {
+                currentLevel++;
+            }
+            initLevel();
+        }
+
+        // Iniciar el juego
+        initLevel();
+    </script>
+</body>
+</html>

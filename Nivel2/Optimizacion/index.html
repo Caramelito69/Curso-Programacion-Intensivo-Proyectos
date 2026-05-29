@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Code Breaker: El Desafío C++</title>
+    <style>
+        :root {
+            --neon-blue: #0ff;
+            --neon-red: #f00;
+            --neon-green: #0f0;
+            --bg-dark: #0a0a12;
+            --panel-bg: #11111a;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: white;
+            font-family: 'Courier New', Courier, monospace;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        h1 {
+            text-shadow: 0 0 10px var(--neon-blue);
+            margin: 0 0 20px 0;
+        }
+
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            width: 800px;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .hud span { text-shadow: 0 0 5px var(--neon-green); }
+        .hud .health { text-shadow: 0 0 5px var(--neon-red); }
+
+        .game-area {
+            display: flex;
+            width: 800px;
+            height: 500px;
+            gap: 20px;
+        }
+
+        /* Tubería de Datos (Izquierda) */
+        .pipeline-container {
+            width: 300px;
+            background-color: var(--panel-bg);
+            border: 2px solid var(--neon-blue);
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.2);
+            position: relative;
+            overflow: hidden;
+            border-radius: 10px;
+        }
+
+        .juez-zone {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 60px;
+            background: rgba(0, 255, 255, 0.1);
+            border-top: 2px dashed var(--neon-blue);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        .data-packet {
+            position: absolute;
+            width: 80%;
+            left: 10%;
+            background-color: #222;
+            border: 1px solid white;
+            text-align: center;
+            padding: 10px 0;
+            border-radius: 5px;
+            font-weight: bold;
+            font-size: 1.2rem;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+            transition: background-color 0.2s;
+        }
+
+        .huge-number { border-color: #f0f; box-shadow: 0 0 10px #f0f; }
+
+        /* Panel de Control (Derecha) */
+        .control-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .module {
+            background-color: var(--panel-bg);
+            border: 1px solid #444;
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .module h3 { margin-top: 0; color: #aaa; font-size: 1rem; }
+
+        /* Botones e Inputs */
+        button {
+            background: transparent;
+            color: white;
+            border: 1px solid var(--neon-blue);
+            padding: 10px 15px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 1rem;
+            transition: all 0.2s;
+            border-radius: 5px;
+            margin-right: 5px;
+        }
+
+        button:hover { background: rgba(0, 255, 255, 0.1); }
+        
+        button.active {
+            background: var(--neon-blue);
+            color: black;
+            box-shadow: 0 0 10px var(--neon-blue);
+        }
+
+        /* Terminal de Logs */
+        .terminal {
+            flex: 1;
+            background-color: #000;
+            border: 1px solid var(--neon-green);
+            padding: 10px;
+            font-size: 0.9rem;
+            overflow-y: auto;
+            color: var(--neon-green);
+            display: flex;
+            flex-direction: column-reverse; /* Muestra lo más reciente abajo */
+        }
+
+        .log-error { color: var(--neon-red); }
+        .log-success { color: var(--neon-blue); }
+        
+        /* Botón Iniciar */
+        .start-btn {
+            font-size: 1.5rem;
+            padding: 15px 40px;
+            border-color: var(--neon-green);
+            color: var(--neon-green);
+            margin-top: 20px;
+        }
+        .start-btn:hover { background: rgba(0, 255, 0, 0.1); box-shadow: 0 0 15px var(--neon-green); }
+    </style>
+</head>
+<body>
+
+    <h1>CODE BREAKER C++</h1>
+
+    <div class="hud">
+        <span>PUNTOS: <span id="scoreDisplay">0</span></span>
+        <span class="health">VIDA JUEZ: <span id="healthDisplay">100</span>%</span>
+    </div>
+
+    <div class="game-area">
+        <div class="pipeline-container" id="pipeline">
+            <div class="juez-zone">SERVIDOR JUEZ</div>
+        </div>
+
+        <div class="control-panel">
+            
+            <div class="module">
+                <h3>1. OPTIMIZACIÓN I/O</h3>
+                <button id="btnFastIo" onclick="toggleFastIo()">cin.tie(NULL) [OFF]</button>
+            </div>
+
+            <div class="module">
+                <h3>2. TIPO DE DATO</h3>
+                <button id="btnInt" class="active" onclick="setType('int')">int (32-bit)</button>
+                <button id="btnLong" onclick="setType('long')">long long (64-bit)</button>
+            </div>
+
+            <div class="module">
+                <h3>3. COMPUERTA LÓGICA (if)</h3>
+                <button id="btnPar" class="active" onclick="setLogic('par')">x % 2 == 0 (Par)</button>
+                <button id="btnImpar" onclick="setLogic('impar')">x % 2 != 0 (Impar)</button>
+            </div>
+
+            <div class="module terminal" id="terminal">
+                <div>[SISTEMA] Esperando inicio de envíos...</div>
+            </div>
+
+        </div>
+    </div>
+
+    <button class="start-btn" id="startBtn" onclick="startGame()">INICIAR SIMULACRO</button>
+
+    <script>
+        // Estado del juego
+        let score = 0;
+        let health = 100;
+        let isPlaying = false;
+        let gameLoopInterval;
+        let spawnInterval;
+        
+        // Estado de los controles del jugador
+        let state = {
+            fastIo: false,
+            dataType: 'int',
+            logic: 'par'
+        };
+
+        const MAX_INT = 2147483647;
+
+        // Referencias al DOM
+        const pipeline = document.getElementById('pipeline');
+        const terminal = document.getElementById('terminal');
+        const scoreDisp = document.getElementById('scoreDisplay');
+        const healthDisp = document.getElementById('healthDisplay');
+
+        // Funciones de la Interfaz
+        function toggleFastIo() {
+            state.fastIo = !state.fastIo;
+            const btn = document.getElementById('btnFastIo');
+            if(state.fastIo) {
+                btn.classList.add('active');
+                btn.innerText = "cin.tie(NULL) [ON]";
+            } else {
+                btn.classList.remove('active');
+                btn.innerText = "cin.tie(NULL) [OFF]";
+            }
+        }
+
+        function setType(type) {
+            state.dataType = type;
+            document.getElementById('btnInt').classList.toggle('active', type === 'int');
+            document.getElementById('btnLong').classList.toggle('active', type === 'long');
+        }
+
+        function setLogic(logic) {
+            state.logic = logic;
+            document.getElementById('btnPar').classList.toggle('active', logic === 'par');
+            document.getElementById('btnImpar').classList.toggle('active', logic === 'impar');
+        }
+
+        function logTerminal(msg, type = '') {
+            const entry = document.createElement('div');
+            entry.innerText = `> ${msg}`;
+            if(type === 'error') entry.classList.add('log-error');
+            if(type === 'success') entry.classList.add('log-success');
+            terminal.prepend(entry); // Añade arriba (al revés por column-reverse)
+            
+            // Limpiar logs viejos para no saturar memoria
+            if(terminal.children.length > 15) {
+                terminal.removeChild(terminal.lastChild);
+            }
+        }
+
+        // Lógica del Juego
+        function createPacket() {
+            if(!isPlaying) return;
+
+            const packet = document.createElement('div');
+            packet.classList.add('data-packet');
+            
+            // Generar número (70% normales, 30% gigantes para forzar long long)
+            let value;
+            let isHuge = Math.random() > 0.7;
+            
+            if(isHuge) {
+                // Número mayor al límite de int
+                value = Math.floor(Math.random() * 5000000000) + 3000000000; 
+                packet.classList.add('huge-number');
+            } else {
+                value = Math.floor(Math.random() * 100);
+            }
+
+            packet.innerText = value;
+            packet.dataset.value = value;
+            packet.style.top = '-50px'; // Empieza fuera de la pantalla
+            
+            pipeline.appendChild(packet);
+        }
+
+        function evaluatePacket(packet) {
+            const val = parseInt(packet.dataset.value);
+            let isEven = val % 2 === 0;
+            let packetSuccess = true;
+
+            // 1. Check Fast I/O (Simulamos que si está OFF da TLE)
+            if (!state.fastIo) {
+                logTerminal(`TLE! Fast I/O no está activado para procesar a tiempo.`, 'error');
+                packetSuccess = false;
+            } 
+            // 2. Check Overflow (long long vs int)
+            else if (val > MAX_INT && state.dataType === 'int') {
+                logTerminal(`OVERFLOW! Intentaste guardar ${val} en un int.`, 'error');
+                packetSuccess = false;
+            }
+            // 3. Check Condicional Lógico
+            else if ((isEven && state.logic !== 'par') || (!isEven && state.logic !== 'impar')) {
+                logTerminal(`WA (Wrong Answer)! La condición lógica no coincide con ${val}.`, 'error');
+                packetSuccess = false;
+            }
+
+            // Aplicar resultados
+            if (packetSuccess) {
+                logTerminal(`ACCEPTED! Paquete procesado correctamente.`, 'success');
+                score += 10;
+                scoreDisp.innerText = score;
+            } else {
+                health -= 15;
+                healthDisp.innerText = health;
+                if (health <= 0) gameOver();
+            }
+
+            packet.remove();
+        }
+
+        function gameLoop() {
+            if(!isPlaying) return;
+
+            const packets = document.querySelectorAll('.data-packet');
+            packets.forEach(packet => {
+                // Mover paquete hacia abajo
+                let currentTop = parseInt(packet.style.top);
+                // Si Fast I/O está apagado, caen rápido para forzar el error de tiempo. 
+                // Si está prendido, caen a velocidad normal jugable.
+                let speed = state.fastIo ? 3 : 5; 
+                packet.style.top = (currentTop + speed) + 'px';
+
+                // Si llega al juez (abajo)
+                if (currentTop > 420) {
+                    evaluatePacket(packet);
+                }
+            });
+        }
+
+        function startGame() {
+            document.getElementById('startBtn').style.display = 'none';
+            score = 0;
+            health = 100;
+            scoreDisp.innerText = score;
+            healthDisp.innerText = health;
+            isPlaying = true;
+            terminal.innerHTML = '';
+            logTerminal("¡Servidor iniciado! Preparando ingesta de datos...");
+
+            // Limpiar tubería
+            const oldPackets = document.querySelectorAll('.data-packet');
+            oldPackets.forEach(p => p.remove());
+
+            // Iniciar bucles
+            gameLoopInterval = setInterval(gameLoop, 30); // 30fps aprox
+            spawnInterval = setInterval(createPacket, 2500); // Un paquete cada 2.5s
+        }
+
+        function gameOver() {
+            isPlaying = false;
+            clearInterval(gameLoopInterval);
+            clearInterval(spawnInterval);
+            healthDisp.innerText = "0";
+            logTerminal("¡CRASH CRÍTICO! EL SERVIDOR JUEZ HA CAÍDO.", 'error');
+            document.getElementById('startBtn').innerText = "REINICIAR SERVIDOR";
+            document.getElementById('startBtn').style.display = 'block';
+        }
+    </script>
+</body>
+</html>

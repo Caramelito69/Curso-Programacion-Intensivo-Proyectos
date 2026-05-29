@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data-Reactor: Algoritmos Core</title>
+    <style>
+        :root {
+            --bg-space: #09090e;
+            --panel-bg: #161625;
+            --neon-blue: #00f3ff;
+            --neon-pink: #ff00c8;
+            --neon-yellow: #fffb00;
+            --neon-green: #00ff66;
+            --text-light: #e0e0ff;
+        }
+
+        body {
+            background-color: var(--bg-space);
+            color: var(--text-light);
+            font-family: 'Consolas', monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+            user-select: none;
+        }
+
+        h1 { color: var(--neon-pink); text-shadow: 0 0 15px var(--neon-pink); text-transform: uppercase; margin-bottom: 10px;}
+
+        .game-area {
+            width: 900px;
+            background: var(--panel-bg);
+            border: 2px solid #2a2a40;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 0 30px rgba(255, 0, 200, 0.15);
+        }
+
+        .reactor-viewport {
+            height: 220px;
+            background: #000;
+            border: 2px solid var(--neon-blue);
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            padding: 20px;
+            box-shadow: inset 0 0 20px rgba(0, 243, 255, 0.2);
+        }
+
+        .array-container {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            align-items: flex-end;
+            height: 100px;
+        }
+
+        .data-node {
+            width: 50px;
+            background: #222;
+            border: 2px solid #555;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: white;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            position: relative;
+        }
+
+        .data-node .bar-fill {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: var(--neon-blue);
+            opacity: 0.3;
+            z-index: 0;
+            border-radius: 4px;
+            transition: height 0.3s;
+        }
+
+        .data-node span { z-index: 1; }
+
+        .scanning { border-color: var(--neon-yellow); box-shadow: 0 0 20px var(--neon-yellow); transform: translateY(-10px) scale(1.1); }
+        .is-max { border-color: var(--neon-green); box-shadow: 0 0 20px var(--neon-green); background: rgba(0, 255, 102, 0.2); }
+        .sorted { border-color: var(--neon-blue); box-shadow: 0 0 15px var(--neon-blue); background: rgba(0, 243, 255, 0.1); }
+
+        .aux-container {
+            display: flex;
+            gap: 20px;
+            height: 80px;
+        }
+
+        .var-box, .bucket {
+            border: 2px dashed var(--neon-pink);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-width: 80px;
+            background: rgba(255, 0, 200, 0.05);
+            transition: all 0.2s;
+        }
+
+        .var-box.updated { background: rgba(0, 255, 102, 0.3); border-style: solid; border-color: var(--neon-green); transform: scale(1.1); }
+        
+        .bucket .label { font-size: 0.8rem; color: #aaa; margin-bottom: 5px; }
+        .bucket .count { font-size: 1.8rem; font-weight: bold; color: var(--neon-pink); }
+        .bucket.flash { background: rgba(255, 0, 200, 0.3); border-style: solid; transform: translateY(-5px); }
+
+        .code-panel {
+            background: #050508;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 1.3rem;
+            line-height: 1.8;
+            border-left: 5px solid var(--neon-yellow);
+            margin-bottom: 15px;
+        }
+
+        .keyword { color: var(--neon-pink); font-weight: bold; }
+        .func { color: var(--neon-blue); }
+        .comment { color: #6b7280; font-style: italic; }
+        
+        .slot {
+            display: inline-block;
+            background: rgba(255, 251, 0, 0.1);
+            border: 2px dashed var(--neon-yellow);
+            color: var(--neon-yellow);
+            padding: 2px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            min-width: 40px;
+            text-align: center;
+            transition: 0.2s;
+        }
+        
+        .slot:hover { background: var(--neon-yellow); color: #000; }
+
+        .btn-run {
+            width: 100%;
+            padding: 15px;
+            background: var(--neon-pink);
+            color: #fff;
+            border: none;
+            font-size: 1.3rem;
+            font-family: inherit;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .btn-run:hover { background: #fff; color: #000; box-shadow: 0 0 20px var(--neon-pink); }
+        .btn-run:disabled { background: #333; color: #777; cursor: not-allowed; box-shadow: none; }
+
+        .console {
+            margin-top: 15px;
+            background: #000;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 1rem;
+            color: #ccc;
+            height: 120px;
+            overflow-y: auto;
+            border: 1px solid #333;
+        }
+        
+        .log-ac { color: var(--neon-green); }
+        .log-info { color: var(--neon-blue); }
+        .log-warn { color: var(--neon-yellow); }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 1.2rem;
+            color: #888;
+        }
+        #levelTitle { color: white; font-weight: bold; }
+
+    </style>
+</head>
+<body>
+
+    <h1>DATA-REACTOR</h1>
+
+    <div class="game-area">
+        <div class="status-bar">
+            <span id="levelTitle">Cargando...</span>
+            <span id="varDisplay"></span>
+        </div>
+
+        <div class="reactor-viewport" id="viewport">
+            <div class="array-container" id="arrayContainer"></div>
+            <div class="aux-container" id="auxContainer"></div>
+        </div>
+
+        <div class="code-panel" id="codePanel"></div>
+
+        <button class="btn-run" id="btnRun" onclick="handleBtnAction()">INICIAR ANÁLISIS</button>
+
+        <div class="console" id="console"></div>
+    </div>
+
+    <script>
+        let btnState = 'IDLE'; 
+        let currentLevel = 0;
+        let selectedValue = null;
+
+        const levels = [
+            {
+                title: "NIVEL 1: BÚSQUEDA DEL MÁXIMO",
+                desc: "La computadora no ve todo de golpe. Debe escanear uno por uno y recordar el mayor.",
+                data: [12, 45, 7, 89, 23, 56],
+                codeHtml: `<span class="keyword">int</span> max_val = -1; <span class="comment">// Asumimos un máximo inicial muy bajo</span><br><span class="keyword">for</span>(<span class="keyword">int</span> x : datos) {<br>&nbsp;&nbsp;&nbsp;&nbsp;<span class="keyword">if</span>(x > max_val) {<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;max_val = x; <span class="comment">// ¡Nuevo Campeón!</span><br>&nbsp;&nbsp;&nbsp;&nbsp;}<br>}`,
+                interactive: false
+            },
+            {
+                title: "NIVEL 2: FRECUENCIAS (Conteo con Arreglos)",
+                desc: "Usamos el valor del dato como ÍNDICE de otro arreglo para contar cuántos hay.",
+                data: [1, 3, 2, 1, 1, 3, 2, 1],
+                // EL FIX ESTÁ AQUÍ: Opciones separadas por '|' en lugar de ','
+                codeHtml: `<span class="keyword">int</span> freq[4] = {0}; <span class="comment">// Cubetas inicializadas en 0</span><br><span class="keyword">for</span>(<span class="keyword">int</span> x : datos) {<br>&nbsp;&nbsp;&nbsp;&nbsp;freq[ x ]<span class="slot" id="slot0" data-opts="++ | -- | +=2">?</span>; <span class="comment">// Incrementa la cubeta correspondiente</span><br>}`,
+                interactive: true,
+                correctOpt: '++'
+            },
+            {
+                title: "NIVEL 3: ORDENAMIENTO (std::sort)",
+                desc: "No reinventes la rueda. C++ tiene un motor de ordenamiento hiper optimizado.",
+                data: [88, 12, 45, 5, 99, 23, 67, 34],
+                codeHtml: `<span class="comment">// Ordena el arreglo de inicio a fin automáticamente</span><br><span class="func">std::sort</span>( <span class="slot" id="slot0" data-opts="datos.begin(), datos.end() | datos, 8 | 0, N">?</span> );`,
+                interactive: true,
+                correctOpt: 'datos.begin(), datos.end()'
+            }
+        ];
+
+        const arrayCont = document.getElementById('arrayContainer');
+        const auxCont = document.getElementById('auxContainer');
+        const codePanel = document.getElementById('codePanel');
+        const consoleEl = document.getElementById('console');
+        const btnRun = document.getElementById('btnRun');
+
+        const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+        function logC(msg, type="") {
+            const d = document.createElement('div');
+            d.innerHTML = `> ${msg}`;
+            if(type) d.classList.add(`log-${type}`);
+            consoleEl.appendChild(d);
+            consoleEl.scrollTop = consoleEl.scrollHeight;
+        }
+
+        function loadLevel() {
+            if(currentLevel >= levels.length) {
+                document.getElementById('levelTitle').innerText = "¡MÓDULOS DOMINADOS!";
+                codePanel.innerHTML = "<div style='text-align:center; color:#00ff66;'>¡Estás listo para competir en la OBI!</div>";
+                btnRun.style.display = 'none';
+                return;
+            }
+
+            const lvl = levels[currentLevel];
+            document.getElementById('levelTitle').innerText = lvl.title;
+            codePanel.innerHTML = lvl.codeHtml;
+            arrayCont.innerHTML = '';
+            auxCont.innerHTML = '';
+            consoleEl.innerHTML = '';
+            logC(lvl.desc, "info");
+
+            btnState = 'IDLE';
+            btnRun.innerText = "INICIAR EJECUCIÓN";
+            btnRun.style.background = "var(--neon-pink)";
+            btnRun.style.color = "#fff";
+            selectedValue = null;
+
+            lvl.data.forEach((val, i) => {
+                const node = document.createElement('div');
+                node.className = 'data-node';
+                node.id = `node-${i}`;
+                
+                const bar = document.createElement('div');
+                bar.className = 'bar-fill';
+                bar.style.height = `${(val / 100) * 100}%`;
+                
+                const txt = document.createElement('span');
+                txt.innerText = val;
+
+                node.appendChild(bar);
+                node.appendChild(txt);
+                
+                node.style.height = currentLevel === 1 ? `${val * 20}px` : '60px'; // Ajuste visual para nivel 2
+                if(currentLevel === 1) node.style.alignSelf = 'flex-end';
+
+                arrayCont.appendChild(node);
+            });
+
+            if(currentLevel === 0) {
+                auxCont.innerHTML = `<div class="var-box" id="maxBox"><div class="label">max_val</div><div class="count" id="maxValTxt">-1</div></div>`;
+            } 
+            else if (currentLevel === 1) {
+                for(let i = 1; i <= 3; i++) {
+                    auxCont.innerHTML += `<div class="bucket" id="bucket-${i}"><div class="label">freq[${i}]</div><div class="count">0</div></div>`;
+                }
+            }
+
+            if(lvl.interactive) {
+                const slot = document.getElementById('slot0');
+                const opts = slot.getAttribute('data-opts').split('|').map(s => s.trim());
+                let optIndex = 0;
+                slot.addEventListener('click', () => {
+                    if(btnState === 'RUNNING') return;
+                    selectedValue = opts[optIndex];
+                    slot.innerText = selectedValue;
+                    optIndex = (optIndex + 1) % opts.length;
+                    slot.style.background = "var(--neon-yellow)";
+                    slot.style.color = "#000";
+                });
+            }
+        }
+
+        function handleBtnAction() {
+            if (btnState === 'RUNNING') return;
+            if (btnState === 'RETRY') { loadLevel(); return; }
+            if (btnState === 'IDLE') { ejecutarAlgoritmo(); }
+        }
+
+        async function ejecutarAlgoritmo() {
+            const lvl = levels[currentLevel];
+            
+            if(lvl.interactive && !selectedValue) {
+                logC("ERROR: Completa el código antes de compilar.", "warn");
+                return;
+            }
+            if(lvl.interactive && selectedValue !== lvl.correctOpt) {
+                logC(`ERROR LÓGICO: '${selectedValue}' no es la instrucción correcta para este algoritmo.`, "warn");
+                btnState = 'RETRY';
+                btnRun.innerText = "REINTENTAR";
+                return;
+            }
+
+            btnState = 'RUNNING';
+            btnRun.innerText = "PROCESANDO DATOS...";
+            btnRun.style.background = "#444";
+
+            if (currentLevel === 0) {
+                let max_val = -1;
+                const maxBox = document.getElementById('maxBox');
+                const maxTxt = document.getElementById('maxValTxt');
+
+                for(let i = 0; i < lvl.data.length; i++) {
+                    const node = document.getElementById(`node-${i}`);
+                    const val = lvl.data[i];
+                    
+                    node.classList.add('scanning');
+                    logC(`Revisando datos[${i}] = ${val}`);
+                    await sleep(800);
+
+                    if(val > max_val) {
+                        max_val = val;
+                        logC(`¡${val} es mayor que ${maxTxt.innerText}! Actualizando max_val...`, "log-ac");
+                        maxTxt.innerText = max_val;
+                        maxBox.classList.add('updated');
+                        node.classList.add('is-max');
+                        
+                        document.querySelectorAll('.data-node.is-max').forEach(n => {
+                            if(n.id !== `node-${i}`) n.classList.remove('is-max');
+                        });
+
+                        await sleep(500);
+                        maxBox.classList.remove('updated');
+                    } else {
+                        logC(`${val} no supera al máximo actual (${max_val}). Se ignora.`);
+                    }
+                    node.classList.remove('scanning');
+                    await sleep(300);
+                }
+                logC(`Análisis finalizado. El MÁXIMO absoluto es ${max_val}.`, "log-ac");
+
+            } 
+            else if (currentLevel === 1) {
+                let freqs = {1:0, 2:0, 3:0};
+                for(let i = 0; i < lvl.data.length; i++) {
+                    const node = document.getElementById(`node-${i}`);
+                    const val = lvl.data[i];
+                    
+                    node.classList.add('scanning');
+                    logC(`Leído: ${val}. Enviando a la cubeta freq[${val}].`);
+                    await sleep(600);
+                    
+                    freqs[val]++;
+                    const bucket = document.getElementById(`bucket-${val}`);
+                    bucket.querySelector('.count').innerText = freqs[val];
+                    bucket.classList.add('flash');
+                    
+                    node.classList.remove('scanning');
+                    node.style.opacity = '0.2'; 
+                    await sleep(400);
+                    bucket.classList.remove('flash');
+                }
+                logC(`Conteo finalizado. El número más repetido es el 1 (Aparece ${freqs[1]} veces).`, "log-ac");
+
+            }
+            else if (currentLevel === 2) {
+                logC("Llamando a std::sort(datos.begin(), datos.end())...");
+                await sleep(1000);
+                logC("El motor interno de C++ (IntroSort) toma el control...", "info");
+                
+                const nodes = Array.from(document.querySelectorAll('.data-node'));
+                for(let i=0; i<3; i++) {
+                    nodes.forEach(n => n.classList.add('scanning'));
+                    await sleep(200);
+                    nodes.forEach(n => n.classList.remove('scanning'));
+                    await sleep(200);
+                }
+
+                let sortedData = [...lvl.data].sort((a,b) => a - b);
+                
+                arrayCont.innerHTML = '';
+                sortedData.forEach((val, i) => {
+                    const node = document.createElement('div');
+                    node.className = 'data-node sorted';
+                    node.style.height = `${val}px`; 
+                    node.style.alignSelf = 'flex-end';
+                    
+                    const bar = document.createElement('div');
+                    bar.className = 'bar-fill';
+                    bar.style.height = '100%';
+                    
+                    const txt = document.createElement('span');
+                    txt.innerText = val;
+
+                    node.appendChild(bar);
+                    node.appendChild(txt);
+                    arrayCont.appendChild(node);
+                });
+
+                logC("¡Arreglo ordenado ascendentemente de forma instantánea! Complejidad O(N log N).", "log-ac");
+            }
+
+            await sleep(2000);
+            currentLevel++;
+            loadLevel();
+        }
+
+        loadLevel();
+    </script>
+</body>
+</html>
