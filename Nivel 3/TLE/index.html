@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador TLE: Vector vs Set</title>
+    <style>
+        :root {
+            --bg-color: #1e1e2f;
+            --panel-bg: #2a2a40;
+            --text-color: #ffffff;
+            --vector-color: #ff4757;
+            --set-color: #2ed573;
+            --button-bg: #3742fa;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            text-align: center;
+            padding: 20px;
+            margin: 0;
+        }
+
+        h1 { margin-bottom: 5px; }
+        p.subtitle { color: #a4b0be; margin-top: 0; margin-bottom: 30px; }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: var(--panel-bg);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .controls {
+            margin-bottom: 30px;
+            background: rgba(0,0,0,0.2);
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        input[type="range"] {
+            width: 80%;
+            cursor: pointer;
+            margin: 15px 0;
+        }
+
+        .slider-labels {
+            display: flex;
+            justify-content: space-between;
+            width: 80%;
+            margin: 0 auto;
+            color: #ced6e0;
+            font-size: 0.9em;
+        }
+
+        button {
+            padding: 12px 30px;
+            font-size: 1.2em;
+            font-weight: bold;
+            background: var(--button-bg);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.1s, background 0.2s;
+        }
+
+        button:hover { background: #5352ed; transform: scale(1.05); }
+        button:disabled { background: #57606f; cursor: not-allowed; transform: none; }
+
+        .panels {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+        }
+
+        .panel {
+            flex: 1;
+            background: rgba(0,0,0,0.3);
+            padding: 20px;
+            border-radius: 10px;
+            border-top: 4px solid #57606f;
+        }
+
+        .panel h2 { font-size: 1.4em; margin-top: 0; }
+        .math-text { font-family: monospace; color: #ced6e0; font-size: 1.1em; }
+
+        .progress-container {
+            width: 100%;
+            height: 35px;
+            background: #2f3542;
+            border-radius: 20px;
+            margin: 20px 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            transition: width 0.1s linear;
+        }
+
+        #vector-bar { background: var(--vector-color); }
+        #set-bar { background: var(--set-color); }
+
+        .stats {
+            font-size: 1.2em;
+            margin-bottom: 10px;
+        }
+
+        .status {
+            font-size: 2em;
+            font-weight: bold;
+            height: 40px;
+            text-transform: uppercase;
+        }
+
+        .tle { color: var(--vector-color); animation: pulse 1s infinite; }
+        .ac { color: var(--set-color); animation: pop 0.5s ease-out; }
+
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+        @keyframes pop { 0% { transform: scale(0.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Simulador de Búsqueda: TLE vs AC</h1>
+        <p class="subtitle">Entendiendo la notación Big O aplicada al límite de tiempo en Jueces Automáticos</p>
+
+        <div class="controls">
+            <h3>Selecciona la cantidad de datos (N): <span id="n-display" style="color:#eccc68;">1,000</span></h3>
+            <input type="range" id="n-slider" min="1" max="7" value="3" step="1">
+            <div class="slider-labels">
+                <span>10</span>
+                <span>100</span>
+                <span>1K</span>
+                <span>10K</span>
+                <span>100K</span>
+                <span>1M</span>
+                <span>10M</span>
+            </div>
+            <br><br>
+            <button id="start-btn" onclick="startSimulation()">Iniciar Búsqueda</button>
+        </div>
+
+        <div class="panels">
+            <div class="panel" style="border-top-color: var(--vector-color);">
+                <h2>std::vector con std::find()</h2>
+                <p class="math-text">Búsqueda Lineal: O(N)</p>
+                
+                <div class="progress-container">
+                    <div id="vector-bar" class="progress-bar"></div>
+                </div>
+                
+                <div class="stats">
+                    Operaciones: <span id="vector-ops">0</span>
+                </div>
+                <div id="vector-status" class="status"></div>
+            </div>
+
+            <div class="panel" style="border-top-color: var(--set-color);">
+                <h2>std::set con set::find()</h2>
+                <p class="math-text">Búsqueda Logarítmica: O(log N)</p>
+                
+                <div class="progress-container">
+                    <div id="set-bar" class="progress-bar"></div>
+                </div>
+                
+                <div class="stats">
+                    Operaciones: <span id="set-ops">0</span>
+                </div>
+                <div id="set-status" class="status"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Mapear los valores del slider a potencias de 10
+        const nValues = [0, 10, 100, 1000, 10000, 100000, 1000000, 10000000];
+        const slider = document.getElementById('n-slider');
+        const nDisplay = document.getElementById('n-display');
+        const startBtn = document.getElementById('start-btn');
+
+        // Actualizar el texto del N al mover el slider
+        slider.addEventListener('input', function() {
+            let n = nValues[this.value];
+            nDisplay.innerText = n.toLocaleString();
+            resetUI();
+        });
+
+        function resetUI() {
+            document.getElementById('vector-bar').style.width = '0%';
+            document.getElementById('set-bar').style.width = '0%';
+            document.getElementById('vector-ops').innerText = '0';
+            document.getElementById('set-ops').innerText = '0';
+            document.getElementById('vector-status').innerText = '';
+            document.getElementById('vector-status').className = 'status';
+            document.getElementById('set-status').innerText = '';
+            document.getElementById('set-status').className = 'status';
+        }
+
+        function startSimulation() {
+            startBtn.disabled = true;
+            resetUI();
+
+            const n = nValues[slider.value];
+            
+            // Cálculos teóricos
+            const targetOpsVector = n;
+            const targetOpsSet = Math.ceil(Math.log2(n));
+            
+            // Simulación del Set (O(log N)) - Es tan rápido que termina instantáneo
+            setTimeout(() => {
+                document.getElementById('set-bar').style.width = '100%';
+                document.getElementById('set-ops').innerText = targetOpsSet.toLocaleString();
+                document.getElementById('set-status').innerText = '¡AC! (0.001s)';
+                document.getElementById('set-status').classList.add('ac');
+            }, 100); // Pequeño retraso visual de 100ms
+
+            // Simulación del Vector (O(N))
+            let currentVectorOps = 0;
+            let vectorProgress = 0;
+            
+            // Determinar si dará TLE (Asumimos que > 100,000 operaciones en el peor caso causa TLE en nuestro mundo didáctico)
+            const willTLE = n >= 100000;
+            const vectorInterval = setInterval(() => {
+                // Incremento artificial para la animación
+                let increment = Math.max(1, Math.floor(n / 50)); 
+                currentVectorOps += increment;
+                vectorProgress = (currentVectorOps / n) * 100;
+
+                // Si está tardando mucho (TLE)
+                if (willTLE && vectorProgress > 60) {
+                    clearInterval(vectorInterval);
+                    document.getElementById('vector-bar').style.width = '60%';
+                    document.getElementById('vector-status').innerText = '¡TLE! (> 1.00s)';
+                    document.getElementById('vector-status').classList.add('tle');
+                    startBtn.disabled = false;
+                    return;
+                }
+
+                // Si logra terminar (AC)
+                if (currentVectorOps >= targetOpsVector) {
+                    clearInterval(vectorInterval);
+                    document.getElementById('vector-bar').style.width = '100%';
+                    document.getElementById('vector-ops').innerText = targetOpsVector.toLocaleString();
+                    document.getElementById('vector-status').innerText = '¡AC!';
+                    document.getElementById('vector-status').classList.add('ac');
+                    startBtn.disabled = false;
+                } else {
+                    document.getElementById('vector-bar').style.width = vectorProgress + '%';
+                    document.getElementById('vector-ops').innerText = currentVectorOps.toLocaleString();
+                }
+            }, 30);
+        }
+    </script>
+</body>
+</html>

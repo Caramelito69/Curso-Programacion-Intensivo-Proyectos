@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Búsqueda Binaria - Simulador Premium</title>
+    
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&family=Fira+Code:wght@500&display=swap');
+
+        :root {
+            --primary: #00f2fe;
+            --secondary: #4facfe;
+            --success: #00b09b;
+            --warning: #f6d365;
+            --danger: #ff0844;
+            --glass-bg: rgba(15, 23, 42, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(-45deg, #0f172a, #1e1b4b, #0f172a, #312e81);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            color: white;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .game-container {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            padding: 2.5rem;
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255,255,255,0.1);
+            width: 90%;
+            max-width: 650px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        h1 {
+            margin-top: 0;
+            font-size: 2.2rem;
+            font-weight: 800;
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 5px;
+        }
+
+        p.subtitle {
+            color: #94a3b8;
+            font-size: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 1.2rem;
+            border-radius: 16px;
+            border: 1px solid var(--glass-border);
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-box {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stat-box span:first-child { font-size: 0.85rem; color: #cbd5e1; text-transform: uppercase; letter-spacing: 1px;}
+        .stat-value { font-size: 1.8rem; font-weight: 800; color: var(--primary); font-family: 'Fira Code', monospace;}
+
+        .assistant-panel {
+            background: linear-gradient(135deg, rgba(79, 172, 254, 0.1), rgba(0, 242, 254, 0.1));
+            border: 1px solid rgba(0, 242, 254, 0.3);
+            padding: 1.2rem;
+            border-radius: 16px;
+            margin-bottom: 2rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 0 15px rgba(0, 242, 254, 0.1);
+        }
+        
+        .math-formula {
+            font-size: 1.5rem;
+            color: var(--primary);
+            margin: 10px 0;
+            text-shadow: 0 0 10px rgba(0, 242, 254, 0.3);
+        }
+
+        .assistant-panel span.hint-number { 
+            font-size: 2rem; 
+            font-weight: 800; 
+            color: var(--warning); 
+            text-shadow: 0 0 15px rgba(246, 211, 101, 0.6); 
+            margin-top: 5px;
+        }
+
+        .range-tracker { margin: 2rem 0; }
+
+        .range-bar-container {
+            width: 100%;
+            height: 35px;
+            background-color: rgba(0,0,0,0.5);
+            border-radius: 20px;
+            position: relative;
+            box-shadow: inset 0 4px 6px rgba(0,0,0,0.5);
+        }
+
+        .range-bar-active {
+            position: absolute;
+            height: 100%;
+            background: linear-gradient(90deg, var(--secondary), var(--primary));
+            border-radius: 20px;
+            transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 1rem;
+            box-shadow: 0 0 15px rgba(0, 242, 254, 0.5);
+        }
+
+        .range-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 0.8rem;
+            font-weight: 600;
+            color: #e2e8f0;
+            font-family: 'Fira Code', monospace;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+        }
+
+        input[type="number"] {
+            padding: 0.8rem;
+            font-size: 1.3rem;
+            font-weight: 600;
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 12px;
+            background: rgba(0,0,0,0.3);
+            color: white;
+            width: 130px;
+            text-align: center;
+            outline: none;
+            transition: border-color 0.3s, box-shadow 0.3s;
+            font-family: 'Fira Code', monospace;
+        }
+
+        input[type="number"]:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 15px rgba(0, 242, 254, 0.3);
+        }
+
+        button {
+            padding: 0 1.8rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(to right, var(--secondary), var(--primary));
+            color: #0f172a;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        button:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(0, 242, 254, 0.4); }
+        button:active { transform: translateY(0); }
+        button:disabled { background: #475569; color: #94a3b8; cursor: not-allowed; box-shadow: none; transform: none; }
+        
+        .btn-reset { background: rgba(255,255,255,0.1); color: white; border: 1px solid rgba(255,255,255,0.2); }
+        .btn-reset:hover { background: rgba(255,255,255,0.2); box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+
+        .message {
+            font-size: 1.2rem;
+            font-weight: 600;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 1.5rem;
+            padding: 0.8rem;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .msg-higher { background: rgba(246, 211, 101, 0.15); border: 1px solid var(--warning); color: var(--warning); }
+        .msg-lower { background: rgba(0, 242, 254, 0.15); border: 1px solid var(--primary); color: var(--primary); }
+        .msg-success { background: rgba(0, 176, 155, 0.15); border: 1px solid var(--success); color: var(--success); animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .msg-error { background: rgba(255, 8, 68, 0.15); border: 1px solid var(--danger); color: #ff4d6d; }
+
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <h1>Búsqueda Binaria $$O(\log N)$$</h1>
+        <p class="subtitle">Descubre el número secreto entre 1 y 100 usando matemáticas.</p>
+
+        <div class="stats">
+            <div class="stat-box">
+                <span>Intentos ($$O(\log_2 100) \approx 7$$)</span>
+                <span class="stat-value" id="attempts-val">0 / 7</span>
+            </div>
+            <div class="stat-box">
+                <span>Elementos Restantes</span>
+                <span class="stat-value" id="search-space-val">100</span>
+            </div>
+        </div>
+
+        <div class="assistant-panel">
+            <strong style="color:var(--primary); font-size: 1.1rem; text-transform: uppercase; letter-spacing: 2px;">Algoritmo Óptimo</strong>
+            <div class="math-formula">
+                $$mid = \left\lfloor \frac{L + R}{2} \right\rfloor$$
+            </div>
+            <span class="hint-number" id="hint-val">50</span>
+        </div>
+
+        <div class="range-tracker">
+            <div class="range-bar-container">
+                <div class="range-bar-active" id="active-bar"></div>
+            </div>
+            <div class="range-labels">
+                <span id="lbl-l">L = 1</span>
+                <span id="lbl-r">R = 100</span>
+            </div>
+        </div>
+
+        <div class="controls">
+            <input type="number" id="guess-input" min="1" max="100" placeholder="Ej: 50">
+            <button id="btn-guess" onclick="hacerIntento()">Adivinar</button>
+            <button class="btn-reset" onclick="iniciarJuego()">Reset</button>
+        </div>
+
+        <div id="message-box" class="message" style="background: rgba(255,255,255,0.05);">¡El sistema está listo!</div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    {left: "$$", right: "$$", display: true},
+                    {left: "$", right: "$", display: false}
+                ],
+                throwOnError : false
+            });
+            iniciarJuego();
+        });
+
+        let L, R, attempts, secret, gameOver;
+        const maxLimit = 100;
+        
+        const inputGuess = document.getElementById('guess-input');
+        const btnGuess = document.getElementById('btn-guess');
+        const activeBar = document.getElementById('active-bar');
+        const lblL = document.getElementById('lbl-l');
+        const lblR = document.getElementById('lbl-r');
+        const attemptsVal = document.getElementById('attempts-val');
+        const hintVal = document.getElementById('hint-val');
+        const searchSpaceVal = document.getElementById('search-space-val');
+        const msgBox = document.getElementById('message-box');
+
+        inputGuess.addEventListener("keypress", function(event) {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                hacerIntento();
+            }
+        });
+
+        function iniciarJuego() {
+            L = 1;
+            R = maxLimit;
+            attempts = 0;
+            gameOver = false;
+            secret = Math.floor(Math.random() * maxLimit) + 1;
+            
+            inputGuess.value = '';
+            inputGuess.disabled = false;
+            btnGuess.disabled = false;
+            
+            showMessage("Ingresa un número y presiona Adivinar", "");
+            actualizarUI();
+            inputGuess.focus();
+        }
+
+        function actualizarUI() {
+            lblL.innerText = `L = ${L}`;
+            lblR.innerText = `R = ${R}`;
+            
+            const totalRange = maxLimit;
+            const currentRange = Math.max(0, (R - L) + 1);
+            const widthPercentage = (currentRange / totalRange) * 100;
+            const leftPercentage = ((L - 1) / totalRange) * 100;
+            
+            activeBar.style.width = `${Math.max(widthPercentage, 0)}%`;
+            activeBar.style.left = `${Math.min(leftPercentage, 100)}%`;
+            activeBar.innerText = currentRange > 0 ? currentRange : ''; 
+
+            attemptsVal.innerText = `${attempts} / 7`;
+            searchSpaceVal.innerText = currentRange;
+
+            if(L <= R) {
+                const mid = Math.floor((L + R) / 2);
+                hintVal.innerText = mid;
+            } else {
+                hintVal.innerText = "-";
+            }
+        }
+
+        function showMessage(text, className) {
+            msgBox.innerHTML = text;
+            msgBox.className = 'message ' + className;
+        }
+
+        function hacerIntento() {
+            if(gameOver) return;
+
+            const guess = parseInt(inputGuess.value);
+            
+            if(isNaN(guess) || guess < 1 || guess > maxLimit) {
+                showMessage("⚠ Error: Ingresa un valor numérico entre 1 y 100.", "msg-error");
+                return;
+            }
+
+            attempts++;
+
+            if (guess === secret) {
+                gameOver = true;
+                inputGuess.disabled = true;
+                btnGuess.disabled = true;
+                
+                if (attempts <= 7) {
+                    showMessage(`¡AC! Lograste encontrar el <strong> ${secret} </strong> en ${attempts} intentos.`, "msg-success");
+                } else {
+                    showMessage(`Encontraste el ${secret}, pero superaste el tiempo límite (${attempts} intentos). ¡TLE!`, "msg-error");
+                }
+                actualizarUI();
+                return;
+            } 
+            
+            if (guess < secret) {
+                showMessage(`El número secreto es <strong> MAYOR </strong> que ${guess}`, "msg-higher");
+                if(guess >= L) L = guess + 1; 
+            } else {
+                showMessage(`El número secreto es <strong> MENOR </strong> que ${guess}`, "msg-lower");
+                if(guess <= R) R = guess - 1; 
+            }
+
+            if(L > R) {
+                showMessage("⚠ Lógica Rota: Los límites L y R se han cruzado.", "msg-error");
+            }
+
+            actualizarUI();
+            inputGuess.value = '';
+            inputGuess.focus();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estructuras y Consultas - Simulador OBI</title>
+    
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&family=Fira+Code:wght@500;700&display=swap');
+
+        :root {
+            --bg-color: #050505;
+            --glass-bg: rgba(20, 20, 25, 0.8);
+            --primary: #10b981; /* Esmeralda */
+            --secondary: #3b82f6; /* Azul */
+            --accent: #8b5cf6; /* Morado */
+            --text-color: #f8fafc;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: radial-gradient(circle at center, #1e1b4b 0%, var(--bg-color) 100%);
+            color: var(--text-color);
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: var(--glass-bg);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 2rem;
+            width: 100%;
+            max-width: 900px;
+            box-shadow: 0 0 40px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            margin-top: 0;
+            font-size: 2rem;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            justify-content: center;
+        }
+
+        .tab-btn {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 10px 20px;
+            color: white;
+            font-family: 'Fira Code', monospace;
+            font-size: 1.1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .tab-btn.active {
+            background: rgba(16, 185, 129, 0.2);
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .panel { display: none; }
+        .panel.active { display: block; animation: fadeIn 0.4s ease; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Controles Comunes */
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            align-items: center;
+            margin: 20px 0;
+            background: rgba(0,0,0,0.4);
+            padding: 15px;
+            border-radius: 12px;
+        }
+
+        input[type="number"] {
+            width: 70px;
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(0,0,0,0.5);
+            color: white;
+            font-family: 'Fira Code', monospace;
+            font-size: 1.1rem;
+            text-align: center;
+        }
+
+        button.action-btn {
+            background: linear-gradient(90deg, var(--secondary), var(--accent));
+            border: none;
+            padding: 10px 20px;
+            color: white;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'Fira Code', monospace;
+            transition: transform 0.1s;
+        }
+        button.action-btn:hover { transform: scale(1.05); }
+
+        /* Estilos Pestaña 1: Prefix Sums */
+        .array-row {
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+            margin-bottom: 20px;
+        }
+
+        .cell-container { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+        
+        .idx { font-size: 0.8rem; color: #94a3b8; font-family: 'Fira Code', monospace; }
+        
+        .cell {
+            width: 50px; height: 50px;
+            display: flex; justify-content: center; align-items: center;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            font-family: 'Fira Code', monospace;
+            font-size: 1.2rem;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .cell.highlight-add { background: rgba(16, 185, 129, 0.4); border-color: var(--primary); box-shadow: 0 0 15px rgba(16, 185, 129, 0.5); }
+        .cell.highlight-sub { background: rgba(239, 68, 68, 0.4); border-color: #ef4444; box-shadow: 0 0 15px rgba(239, 68, 68, 0.5); }
+
+        .formula-box {
+            text-align: center;
+            font-size: 1.5rem;
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(16, 185, 129, 0.1);
+            border-radius: 12px;
+            border: 1px dashed var(--primary);
+        }
+
+        /* Estilos Pestaña 2: Grafos */
+        .graph-container {
+            display: flex;
+            gap: 30px;
+            margin-top: 20px;
+        }
+
+        .canvas-area {
+            flex: 1;
+            height: 350px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 12px;
+            position: relative;
+            border: 1px solid rgba(255,255,255,0.1);
+            overflow: hidden;
+        }
+
+        .node {
+            position: absolute;
+            width: 40px; height: 40px;
+            background: var(--accent);
+            border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            font-weight: bold; font-family: 'Fira Code', monospace;
+            box-shadow: 0 0 15px rgba(139, 92, 246, 0.5);
+            z-index: 2;
+        }
+
+        svg.edges {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 1;
+        }
+        
+        line { stroke: rgba(255,255,255,0.4); stroke-width: 3; transition: x2 0.5s, y2 0.5s; }
+
+        .adj-list-area {
+            width: 300px;
+            background: rgba(0,0,0,0.4);
+            border-radius: 12px;
+            padding: 15px;
+            font-family: 'Fira Code', monospace;
+        }
+
+        .adj-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .adj-head {
+            background: var(--accent);
+            padding: 5px 10px;
+            border-radius: 6px;
+            margin-right: 10px;
+            font-weight: bold;
+        }
+
+        .adj-items { display: flex; gap: 5px; flex-wrap: wrap; }
+        .adj-item {
+            background: rgba(255,255,255,0.1);
+            padding: 5px 8px;
+            border-radius: 4px;
+            animation: fadeIn 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Optimización y Grafos</h1>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('prefix')">Prefix Sums 1D</button>
+            <button class="tab-btn" onclick="switchTab('graph'); redrawAllEdges();">Listas de Adyacencia</button>
+        </div>
+
+        <div id="prefix" class="panel active">
+            <div style="text-align: center; color: #94a3b8; margin-bottom: 20px;">
+                Calcula la suma en $$O(1)$$ usando: $$Pref[R] - Pref[L-1]$$
+            </div>
+
+            <div class="array-row" id="arr-A"></div>
+            <div class="array-row" id="arr-Pref"></div>
+
+            <div class="controls">
+                <label>L:</label>
+                <input type="number" id="inp-L" min="1" max="8" value="2">
+                <label>R:</label>
+                <input type="number" id="inp-R" min="1" max="8" value="5">
+                <button class="action-btn" onclick="queryPrefix()">Consultar Suma [L, R]</button>
+            </div>
+
+            <div class="formula-box" id="prefix-result">
+                $$Result = \dots$$
+            </div>
+        </div>
+
+        <div id="graph" class="panel">
+            <div style="text-align: center; color: #94a3b8;">
+                Agrega aristas. Observa cómo la memoria se optimiza en $$O(V + E)$$.
+            </div>
+
+            <div class="controls">
+                <label>Nodo u:</label>
+                <input type="number" id="inp-u" min="1" max="5" value="1">
+                <label>Nodo v:</label>
+                <input type="number" id="inp-v" min="1" max="5" value="2">
+                <button class="action-btn" onclick="addEdge()">Agregar Arista</button>
+            </div>
+
+            <div class="graph-container">
+                <div class="canvas-area">
+                    <svg class="edges" id="svg-edges"></svg>
+                    <div class="node" style="top: 10%; left: 50%; transform: translateX(-50%);" id="n1">1</div>
+                    <div class="node" style="top: 35%; left: 80%; transform: translateX(-50%);" id="n2">2</div>
+                    <div class="node" style="top: 75%; left: 65%; transform: translateX(-50%);" id="n3">3</div>
+                    <div class="node" style="top: 75%; left: 35%; transform: translateX(-50%);" id="n4">4</div>
+                    <div class="node" style="top: 35%; left: 20%; transform: translateX(-50%);" id="n5">5</div>
+                </div>
+
+                <div class="adj-list-area">
+                    <div style="color:var(--secondary); margin-bottom:15px;">std::vector&lt;int&gt; adj[6];</div>
+                    <div class="adj-row"><div class="adj-head">adj[1]</div><div class="adj-items" id="adj1"></div></div>
+                    <div class="adj-row"><div class="adj-head">adj[2]</div><div class="adj-items" id="adj2"></div></div>
+                    <div class="adj-row"><div class="adj-head">adj[3]</div><div class="adj-items" id="adj3"></div></div>
+                    <div class="adj-row"><div class="adj-head">adj[4]</div><div class="adj-items" id="adj4"></div></div>
+                    <div class="adj-row"><div class="adj-head">adj[5]</div><div class="adj-items" id="adj5"></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            renderMathInElement(document.body, { delimiters: [ {left: "$$", right: "$$", display: true}, {left: "$", right: "$", display: false} ], throwOnError : false });
+            initPrefix();
+            // Redibujar aristas si el usuario redimensiona la ventana
+            window.addEventListener('resize', redrawAllEdges);
+        });
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        /* --- LÓGICA PREFIX SUMS --- */
+        const A = [0, 3, 1, 4, 1, 5, 9, 2, 6]; 
+        let Pref = [0];
+
+        function initPrefix() {
+            const arrA = document.getElementById('arr-A');
+            const arrP = document.getElementById('arr-Pref');
+            
+            for(let i = 1; i <= 8; i++) {
+                Pref[i] = Pref[i-1] + A[i];
+            }
+
+            let htmlA = `<div style="display:flex; align-items:center; width: 60px; font-weight:bold; color:var(--primary);">A[]</div>`;
+            htmlA += `<div class="cell-container"><span class="idx">0</span><div class="cell" style="opacity:0.3">-</div></div>`;
+            for(let i = 1; i <= 8; i++) {
+                htmlA += `<div class="cell-container"><span class="idx">${i}</span><div class="cell" id="A-${i}">${A[i]}</div></div>`;
+            }
+            arrA.innerHTML = htmlA;
+
+            let htmlP = `<div style="display:flex; align-items:center; width: 60px; font-weight:bold; color:var(--primary);">Pref[]</div>`;
+            for(let i = 0; i <= 8; i++) {
+                htmlP += `<div class="cell-container"><span class="idx">${i}</span><div class="cell" id="P-${i}">${Pref[i]}</div></div>`;
+            }
+            arrP.innerHTML = htmlP;
+        }
+
+        function queryPrefix() {
+            const L = parseInt(document.getElementById('inp-L').value);
+            const R = parseInt(document.getElementById('inp-R').value);
+
+            if(isNaN(L) || isNaN(R) || L < 1 || R > 8 || L > R) {
+                alert("Rango inválido. Asegúrate que 1 <= L <= R <= 8");
+                return;
+            }
+
+            document.querySelectorAll('.cell').forEach(c => { c.classList.remove('highlight-add', 'highlight-sub'); });
+
+            for(let i = L; i <= R; i++) document.getElementById(`A-${i}`).classList.add('highlight-add');
+            
+            document.getElementById(`P-${R}`).classList.add('highlight-add');
+            document.getElementById(`P-${L-1}`).classList.add('highlight-sub');
+
+            const valR = Pref[R];
+            const valL_1 = Pref[L-1];
+            const result = valR - valL_1;
+
+            const formulaBox = document.getElementById('prefix-result');
+            formulaBox.innerHTML = `$$Pref[${R}] - Pref[${L}-1] = ${valR} - ${valL_1} = ${result}$$`;
+            renderMathInElement(formulaBox, { delimiters: [ {left: "$$", right: "$$", display: true} ] });
+        }
+
+        /* --- LÓGICA GRAFOS DINÁMICOS --- */
+        let adj = {1:[], 2:[], 3:[], 4:[], 5:[]};
+        let drawnEdgesList = []; // Para redibujar al cambiar tamaño de ventana
+
+        // Calcula el centro exacto del nodo en relación a su contenedor SVG
+        function getNodeCenter(nodeId) {
+            const node = document.getElementById(`n${nodeId}`);
+            const svg = document.getElementById('svg-edges');
+            
+            const nodeRect = node.getBoundingClientRect();
+            const svgRect = svg.getBoundingClientRect();
+
+            return {
+                x: (nodeRect.left - svgRect.left) + (nodeRect.width / 2),
+                y: (nodeRect.top - svgRect.top) + (nodeRect.height / 2)
+            };
+        }
+
+        function redrawAllEdges() {
+            const svg = document.getElementById('svg-edges');
+            svg.innerHTML = ''; // Limpiar SVG
+            
+            drawnEdgesList.forEach(edge => {
+                const posU = getNodeCenter(edge.u);
+                const posV = getNodeCenter(edge.v);
+                
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', posU.x);
+                line.setAttribute('y1', posU.y);
+                line.setAttribute('x2', posV.x);
+                line.setAttribute('y2', posV.y);
+                svg.appendChild(line);
+            });
+        }
+
+        function addEdge() {
+            const u = parseInt(document.getElementById('inp-u').value);
+            const v = parseInt(document.getElementById('inp-v').value);
+
+            if(isNaN(u) || isNaN(v) || u < 1 || u > 5 || v < 1 || v > 5 || u === v) {
+                alert("Nodos inválidos. Elige números distintos entre 1 y 5.");
+                return;
+            }
+
+            if(adj[u].includes(v)) {
+                alert("Esa arista ya existe.");
+                return;
+            }
+
+            // Actualizar listas
+            adj[u].push(v);
+            adj[v].push(u);
+
+            // Actualizar UI de listas
+            document.getElementById(`adj${u}`).innerHTML += `<div class="adj-item">${v}</div>`;
+            document.getElementById(`adj${v}`).innerHTML += `<div class="adj-item">${u}</div>`;
+
+            // Calcular coordenadas dinámicas
+            const posU = getNodeCenter(u);
+            const posV = getNodeCenter(v);
+
+            // Crear y animar la línea
+            const svg = document.getElementById('svg-edges');
+            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            line.setAttribute('x1', posU.x);
+            line.setAttribute('y1', posU.y);
+            line.setAttribute('x2', posU.x); // Inicia contraído en u
+            line.setAttribute('y2', posU.y); 
+            svg.appendChild(line);
+
+            // Guardar arista para cuando la ventana se redimensione
+            drawnEdgesList.push({u: u, v: v});
+
+            // Disparar animación
+            setTimeout(() => {
+                line.setAttribute('x2', posV.x);
+                line.setAttribute('y2', posV.y);
+            }, 50);
+        }
+    </script>
+</body>
+</html>

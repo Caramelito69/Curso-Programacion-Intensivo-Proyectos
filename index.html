@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Centralizador de Proyectos</title>
+    <style>
+        /* Reset básico */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        /* Fondo animado oscuro */
+        body {
+            background: linear-gradient(-45deg, #091217, #13242c, #1a323d, #050505);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+            color: white;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Contenedor principal */
+        .dashboard {
+            width: 100%;
+            max-width: 1000px;
+            text-align: center;
+            animation: fadeIn 1s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .dashboard-title {
+            font-size: 3rem;
+            margin-bottom: 2rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.4);
+        }
+
+        /* Grid para las dos columnas (Nivel 2 y Nivel 3) */
+        .levels-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 2rem;
+        }
+
+        /* Tarjetas de cristal (Glassmorphism) */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 2.5rem 2rem;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+            transition: transform 0.3s ease;
+        }
+
+        .glass-card:hover {
+            transform: translateY(-5px);
+        }
+
+        /* Títulos de las tarjetas */
+        .level-title {
+            font-size: 1.8rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 10px;
+            border-bottom: 2px solid;
+            display: inline-block;
+        }
+
+        .title-n2 { border-color: #00f2fe; text-shadow: 0 0 10px rgba(0, 242, 254, 0.5); }
+        .title-n3 { border-color: #ff0844; text-shadow: 0 0 10px rgba(255, 8, 68, 0.5); }
+
+        /* Contenedor de los enlaces */
+        .links-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        /* Estilo de los botones/enlaces */
+        .btn-link {
+            text-decoration: none;
+            color: white;
+            padding: 15px 20px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .btn-link::after {
+            content: '→';
+            font-size: 1.2rem;
+            opacity: 0;
+            transform: translateX(-10px);
+            transition: all 0.3s ease;
+        }
+
+        .btn-link:hover::after {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        /* Efectos Hover específicos por nivel */
+        .links-n2 .btn-link:hover {
+            background: rgba(0, 242, 254, 0.15);
+            border-color: #00f2fe;
+            box-shadow: 0 0 15px rgba(0, 242, 254, 0.3);
+            color: #e0ffff;
+        }
+
+        .links-n3 .btn-link:hover {
+            background: rgba(255, 8, 68, 0.15);
+            border-color: #ff0844;
+            box-shadow: 0 0 15px rgba(255, 8, 68, 0.3);
+            color: #ffe0e6;
+        }
+
+        /* Responsivo */
+        @media (max-width: 768px) {
+            .dashboard-title { font-size: 2rem; }
+            .levels-container { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard">
+        <h1 class="dashboard-title">Proyectos OBI / Algoritmia</h1>
+        
+        <div class="levels-container">
+            
+            <div class="glass-card">
+                <h2 class="level-title title-n2">Nivel 2</h2>
+                <div class="links-grid links-n2">
+                    <a href="Nivel 2/Bucles/index.html" class="btn-link">Bucles</a>
+                    <a href="Nivel 2/Busqueda/index.html" class="btn-link">Búsqueda</a>
+                    <a href="Nivel 2/Estructura_de_decision/index.html" class="btn-link">Estructura de Decisión</a>
+                    <a href="Nivel 2/Optimizacion/index.html" class="btn-link">Optimización</a>
+                    <a href="Nivel 2/Vectores/index.html" class="btn-link">Vectores</a>
+                </div>
+            </div>
+
+            <div class="glass-card">
+                <h2 class="level-title title-n3">Nivel 3</h2>
+                <div class="links-grid links-n3">
+                    <a href="Nivel 3/BFS y DFs/index.html" class="btn-link">BFS y DFS</a>
+                    <a href="Nivel 3/Busqueda Binaria/index.html" class="btn-link">Búsqueda Binaria</a>
+                    <a href="Nivel 3/Estrucutras Lineales/index.html" class="btn-link">Estructuras Lineales</a>
+                    <a href="Nivel 3/Prefix/index.html" class="btn-link">Prefix</a>
+                    <a href="Nivel 3/TLE/index.html" class="btn-link">TLE</a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</body>
+</html>

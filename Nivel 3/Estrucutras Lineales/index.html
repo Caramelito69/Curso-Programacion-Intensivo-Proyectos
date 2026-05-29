@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estructuras Lineales - Simulador OBI</title>
+    
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&family=Fira+Code:wght@500;700&display=swap');
+
+        :root {
+            --bg-color: #0f172a;
+            --glass-bg: rgba(30, 41, 59, 0.7);
+            --stack-color: #f43f5e; /* Rosa/Rojo */
+            --queue-color: #0ea5e9; /* Azul */
+            --pq-color: #eab308;    /* Amarillo/Dorado */
+            --text-color: #f8fafc;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #0f172a, #1e1b4b);
+            color: var(--text-color);
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .container {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 2rem;
+            width: 100%;
+            max-width: 1000px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            margin-top: 0;
+            background: linear-gradient(to right, #a855f7, #ec4899);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .control-panel {
+            background: rgba(0,0,0,0.3);
+            padding: 1.5rem;
+            border-radius: 15px;
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .generator {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .next-element {
+            width: 60px;
+            height: 60px;
+            background: rgba(255,255,255,0.1);
+            border: 2px dashed #94a3b8;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.8rem;
+            font-family: 'Fira Code', monospace;
+            font-weight: bold;
+            margin-bottom: 10px;
+            transition: all 0.3s;
+        }
+
+        .structures-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .structure-col {
+            background: rgba(0,0,0,0.2);
+            border-radius: 15px;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border-top: 5px solid;
+            position: relative;
+        }
+
+        .col-stack { border-color: var(--stack-color); }
+        .col-queue { border-color: var(--queue-color); }
+        .col-pq { border-color: var(--pq-color); }
+
+        h2 { font-size: 1.4rem; margin-bottom: 5px; }
+        .complexity { font-family: 'Fira Code', monospace; color: #94a3b8; font-size: 0.9rem; margin-bottom: 15px; }
+
+        .btn {
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+            font-family: 'Fira Code', monospace;
+            color: white;
+            width: 100%;
+            margin: 5px 0;
+            text-transform: uppercase;
+        }
+        
+        .btn:hover { transform: translateY(-2px); opacity: 0.9; }
+        .btn:active { transform: translateY(0); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+        .btn-stack { background: var(--stack-color); }
+        .btn-queue { background: var(--queue-color); }
+        .btn-pq { background: var(--pq-color); }
+        .btn-pop { background: #334155; border: 1px solid #475569; margin-top: 15px;}
+
+        /* Visualizadores de Datos */
+        .data-container {
+            width: 100px;
+            height: 250px;
+            background: rgba(0,0,0,0.4);
+            border-radius: 10px;
+            margin: 15px 0;
+            display: flex;
+            flex-direction: column; /* Apilar normalmente */
+            justify-content: flex-end; /* Elementos caen hacia abajo */
+            padding: 10px;
+            overflow: hidden;
+            border-bottom: 3px solid rgba(255,255,255,0.2);
+        }
+
+        /* En la pila, visualmente los elementos se agregan arriba (LIFO) */
+        .stack-container { justify-content: flex-start; flex-direction: column-reverse; }
+
+        .data-element {
+            width: 100%;
+            height: 40px;
+            margin: 2px 0;
+            border-radius: 6px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-family: 'Fira Code', monospace;
+            font-size: 1.2rem;
+            color: white;
+            animation: slideIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            flex-shrink: 0;
+        }
+
+        .el-stack { background: linear-gradient(45deg, #be123c, #f43f5e); }
+        .el-queue { background: linear-gradient(45deg, #0369a1, #0ea5e9); }
+        .el-pq { background: linear-gradient(45deg, #a16207, #eab308); transition: transform 0.5s ease; }
+
+        @keyframes slideIn {
+            0% { transform: translateY(-30px) scale(0.8); opacity: 0; }
+            100% { transform: translateY(0) scale(1); opacity: 1; }
+        }
+
+        @keyframes popOut {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(1.5); opacity: 0; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Estructuras Lineales Avanzadas</h1>
+        
+        <div class="control-panel">
+            <div class="generator">
+                <span style="font-size: 0.9rem; color: #94a3b8; margin-bottom: 5px;">Nuevo Elemento</span>
+                <div class="next-element" id="next-val">?</div>
+                <button class="btn" style="background:#475569; width: auto; font-size: 0.8rem;" onclick="generarNuevo()">Generar Aleatorio</button>
+            </div>
+            
+            <div style="display:flex; flex-direction: column; gap: 10px; margin-left: 20px;">
+                <span style="font-size: 0.9rem; color: #94a3b8;">Insertar (Push) a:</span>
+                <div style="display:flex; gap: 10px;">
+                    <button class="btn btn-stack" onclick="pushElemento('stack')">std::stack</button>
+                    <button class="btn btn-queue" onclick="pushElemento('queue')">std::queue</button>
+                    <button class="btn btn-pq" onclick="pushElemento('pq')">std::priority_queue</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="structures-grid">
+            <div class="structure-col col-stack">
+                <h2>std::stack</h2>
+                <div class="complexity">LIFO - Push $$O(1)$$ / Pop $$O(1)$$</div>
+                <div class="data-container stack-container" id="stack-ui"></div>
+                <button class="btn btn-pop" onclick="popElemento('stack')">stack.pop()</button>
+            </div>
+
+            <div class="structure-col col-queue">
+                <h2>std::queue</h2>
+                <div class="complexity">FIFO - Push $$O(1)$$ / Pop $$O(1)$$</div>
+                <div class="data-container" id="queue-ui"></div>
+                <button class="btn btn-pop" onclick="popElemento('queue')">queue.pop()</button>
+            </div>
+
+            <div class="structure-col col-pq">
+                <h2>std::priority_queue</h2>
+                <div class="complexity">Max Heap - Push $$O(\log N)$$</div>
+                <div class="data-container stack-container" id="pq-ui"></div>
+                <button class="btn btn-pop" onclick="popElemento('pq')">pq.pop()</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            renderMathInElement(document.body, {
+                delimiters: [ {left: "$$", right: "$$", display: false} ],
+                throwOnError : false
+            });
+            generarNuevo();
+        });
+
+        let currentVal = 0;
+        
+        // Estructuras de datos simuladas en JS
+        let stackData = [];
+        let queueData = [];
+        let pqData = [];
+
+        function generarNuevo() {
+            currentVal = Math.floor(Math.random() * 99) + 1;
+            const ui = document.getElementById('next-val');
+            ui.innerText = currentVal;
+            ui.style.transform = 'scale(1.2)';
+            setTimeout(() => ui.style.transform = 'scale(1)', 200);
+        }
+
+        function createDiv(val, type) {
+            const el = document.createElement('div');
+            el.className = `data-element el-${type}`;
+            el.innerText = val;
+            return el;
+        }
+
+        function pushElemento(tipo) {
+            if (currentVal === 0) return;
+            const val = currentVal;
+            generarNuevo(); // Generar el siguiente inmediatamente
+
+            if (tipo === 'stack') {
+                if(stackData.length >= 6) { alert("Pila llena (Simulación)"); return; }
+                stackData.push(val);
+                renderStack();
+            } else if (tipo === 'queue') {
+                if(queueData.length >= 6) { alert("Cola llena (Simulación)"); return; }
+                queueData.push(val);
+                renderQueue();
+            } else if (tipo === 'pq') {
+                if(pqData.length >= 6) { alert("Cola de prioridad llena"); return; }
+                pqData.push(val);
+                // Mágia del Max-Heap: Ordenar descendente (el mayor al final del array para sacarlo fácil)
+                pqData.sort((a, b) => a - b);
+                renderPQ();
+            }
+        }
+
+        function popElemento(tipo) {
+            let container, removedEl;
+
+            if (tipo === 'stack' && stackData.length > 0) {
+                stackData.pop();
+                container = document.getElementById('stack-ui');
+                removedEl = container.lastElementChild; // El último añadido es visualmente el de arriba por el reverse
+            } else if (tipo === 'queue' && queueData.length > 0) {
+                queueData.shift(); // Saca el primero (FIFO)
+                container = document.getElementById('queue-ui');
+                removedEl = container.firstElementChild; // El que está hasta abajo
+            } else if (tipo === 'pq' && pqData.length > 0) {
+                pqData.pop(); // Sacamos el mayor (Max Heap)
+                container = document.getElementById('pq-ui');
+                removedEl = container.lastElementChild;
+            } else {
+                return; // Está vacío
+            }
+
+            if (removedEl) {
+                removedEl.style.animation = 'popOut 0.3s forwards';
+                setTimeout(() => removedEl.remove(), 300);
+            }
+        }
+
+        function renderStack() {
+            const container = document.getElementById('stack-ui');
+            container.appendChild(createDiv(stackData[stackData.length-1], 'stack'));
+        }
+
+        function renderQueue() {
+            const container = document.getElementById('queue-ui');
+            container.appendChild(createDiv(queueData[queueData.length-1], 'queue'));
+        }
+
+        function renderPQ() {
+            const container = document.getElementById('pq-ui');
+            container.innerHTML = ''; // Limpiar y repintar ordenado
+            pqData.forEach(val => {
+                container.appendChild(createDiv(val, 'pq'));
+            });
+        }
+    </script>
+</body>
+</html>
